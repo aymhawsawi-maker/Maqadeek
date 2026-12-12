@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مقاضيك | MAQADEEK</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#edf5ef,#dceae3);color:#183f36;font:16px system-ui,sans-serif;min-height:100vh}
+main{max-width:680px;margin:auto;padding:22px 18px 120px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+h1,h2,p{margin:0 0 12px}
+header h1{margin:0}
+small{color:#52776c;letter-spacing:2px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:18px;padding:14px;background:#f8fbf9}
+button:disabled{opacity:.5}
+.logo{background:#20594f;color:white;border-radius:20px;padding:15px;font-size:28px}
+.spacer{flex:1}
+.hero{text-align:center;background:linear-gradient(130deg,#E3EDE8,#C6DDD2);border:1px solid white;border-radius:32px;padding:28px 16px;margin-bottom:24px}
+.art{font-size:62px;margin-bottom:12px}
+.search{width:100%;border:1px solid #c5d9cf;background:#f8fbf9;border-radius:20px;padding:18px;margin-bottom:24px}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:5px 2px 18px}
+.tile{flex:0 0 145px;min-height:140px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#ffffffbb;border:1px solid white;box-shadow:0 5px 16px #20594f12}
+.emoji{font-size:48px}
+.panel{background:#ffffffbb;border:1px solid white;border-radius:28px;padding:22px;margin:14px 0}
+.center{text-align:center}
+.big{font-size:78px}
+.choices,.counter{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:15px 0}
+.choice{border:1px solid #c5d9cf;min-width:90px}
+.active,.primary{background:#20594f;color:white}
+.primary{width:100%;padding:18px;font-weight:700}
+.counter button{font-size:25px;min-width:50px;background:#dcebe3}
+.counter strong{font-size:25px}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#f8fbf9ee;backdrop-filter:blur(14px);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.bar button{max-width:500px}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#20594f;color:white;padding:14px 22px;border-radius:18px;z-index:5;text-align:center}
+.photo{max-width:100%;max-height:240px;border-radius:18px;object-fit:contain}
+.upload{display:block;text-align:center;padding:16px;border:1px dashed #729d8d;border-radius:18px;cursor:pointer}
+[hidden]{display:none!important}
+.muted{color:#52776c}
+.danger{color:#a33}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">🛍️</div>
+<div><h1>مقاضيك</h1><small>MAQADEEK</small></div>
+<div class="spacer"></div>
+<button id="sound">🔊</button>
+<button id="back" hidden>→ رجوع</button>
+</header>
+<section id="hero" class="hero">
+<div class="art">🛍️</div>
+<h2>أهلًا بكم في منصة مقاضيك</h2>
+<p>كل احتياجاتك أقرب إليك</p>
+</section>
+<div id="searchbox">
+<h2>ماذا تحتاج اليوم؟</h2>
+<input id="search" class="search" placeholder="ابحث عن أي منتج..." autocomplete="off">
+</div>
+<section id="screen"></section>
+</main>
+<nav class="bar">
+<button id="home">الرئيسية</button>
+<button id="cart" class="primary">🛒 قائمة مقاضيك · <span id="count">0</span></button>
+</nav>
+<div id="toast" class="toast" hidden></div>
+<script>
+const data={
+"🛒 المواد الغذائية":"🍚 أرز|🧂 سكر|🌾 دقيق|🍝 مكرونة|🫒 زيت|🥫 تونة|🍞 خبز|🌾 شوفان|🥫 فول|🥫 حمص|🍅 صلصة طماطم",
+"🥛 الألبان والأجبان":"🥛 حليب|🥫 قشطة|🧀 جبنة|🥛 لبنة|🥛 زبادي|🧈 زبدة",
+"🥬 الخضروات":"🥬 خس|🌿 جرجير|🌿 بقدونس|🌿 كزبرة|🌿 نعناع|🌿 شبت|🥬 سبانخ|🍅 طماطم|🥒 خيار|🥔 بطاطس|🧅 بصل|🧄 ثوم|🥕 جزر|🍆 باذنجان|🥒 كوسة|🌶️ فلفل|🥦 بروكلي|🥬 ملفوف|🥦 قرنبيط|🌽 ذرة|🫛 بامية|🫛 فاصوليا|🍄 فطر|🫑 فلفل رومي",
+"🍎 الفواكه":"🍎 تفاح|🍌 موز|🍊 برتقال|🍇 عنب|🍓 فراولة|🥭 مانجو|🍉 بطيخ|🍈 شمام|🍍 أناناس|🥝 كيوي|🍐 كمثرى|🍋 ليمون|🍑 خوخ|🫐 توت|🌴 تمر",
+"🥩 اللحوم والأسماك":"🍗 دجاج|🥩 لحم غنم|🥩 لحم بقري|🦐 جمبري|🐟 سمك",
+"🧴 مواد النظافة":"🧼 صابون|🧴 كلور|🧹 منظف أرضيات|🫧 مسحوق غسيل|🧻 مناديل|🧽 سائل صحون",
+"💊 الصيدلية":"🩹 لصقات جروح|😷 كمامات|🧴 معقم|🌡️ ميزان حرارة",
+"🌿 العطارة":"🌿 كمون|🌿 قرفة|🌿 هيل|🫚 زنجبيل|🌿 كركم|🍯 عسل",
+"🔌 الإلكترونيات":"🔌 شاحن|🔋 بطاريات|🎧 سماعات|💡 لمبات|🔌 توصيلة",
+"🏠 مستلزمات المنزل":"🗑️ أكياس نفايات|🥤 أكواب|🍽️ صحون|📦 حافظات طعام",
+"🍼 مستلزمات الأطفال":"🍼 رضاعة|🧴 شامبو أطفال|🧻 مناديل مبللة|🧷 حفاضات"
+};
+const $=id=>document.getElementById(id);
+const screen=$('screen');
+const split=s=>[s.slice(0,s.indexOf(' ')),s.slice(s.indexOf(' ')+1)];
+const products=Object.entries(data).flatMap(([c,v])=>v.split('|').map(s=>({s,c,name:split(s)[1],icon:split(s)[0]})));
+let basket=[],view={kind:'home'},stack=[],muted=false,audio,timer;
+try{
+basket=JSON.parse(localStorage.getItem('maqadeek')||'[]');
+if(!Array.isArray(basket))basket=[];
+muted=localStorage.getItem('maq-muted')==='1';
+}catch{}
+function tone(){
+if(muted)return;
+try{
+audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+audio.resume();
+let o=audio.createOscillator(),g=audio.createGain();
+o.connect(g);
+g.connect(audio.destination);
+o.frequency.value=620;
+g.gain.setValueAtTime(.035,audio.currentTime);
+g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.08);
+o.start();
+o.stop(audio.currentTime+.09);
+}catch{}
+}
+function soundLabel(){
+$('sound').textContent=muted?'🔇':'🔊';
+}
+$('sound').onclick=()=>{
+muted=!muted;
+try{localStorage.setItem('maq-muted',muted?'1':'0')}catch{}
+soundLabel();
+tone();
+};
+soundLabel();
+function toast(s){
+$('toast').textContent=s;
+$('toast').hidden=false;
+clearTimeout(timer);
+timer=setTimeout(()=>$('toast').hidden=true,2200);
+}
+function count(){
+$('count').textContent=basket.reduce((a,b)=>a+(Number(b.qty)||0),0);
+}
+function commit(next){
+try{
+localStorage.setItem('maqadeek',JSON.stringify(next));
+basket=next;
+count();
+return true;
+}catch{
+toast('تعذر الحفظ');
+return false;
+}
+}
+function el(tag,txt,cls){
+let n=document.createElement(tag);
+if(txt!=null)n.textContent=txt;
+if(cls)n.className=cls;
+return n;
+}
+function btn(txt,fn,cls){
+let b=el('button',txt,cls);
+b.onclick=fn;
+return b;
+}
+function go(v){
+stack.push({...view,x:screen.querySelector('.rail')?.scrollLeft||0,y:window.scrollY});
+view=v;
+render();
+}
+function back(){
+if(stack.length){
+view=stack.pop();
+render();
+requestAnimationFrame(()=>{
+let r=screen.querySelector('.rail');
+if(r)r.scrollLeft=view.x||0;
+window.scrollTo(0,view.y||0);
+});
+}else home();
+}
+function home(){
+stack=[];
+view={kind:'home'};
+$('search').value='';
+render();
+}
+$('home').onclick=home;
+$('back').onclick=back;
+$('cart').onclick=()=>{
+if(view.kind!=='cart')go({kind:'cart'});
+};
+function rail(items,fn){
+let r=el('div',null,'rail');
+items.forEach(s=>{
+let [icon,name]=split(s);
+let b=btn('',()=>{tone();fn(s)},'tile');
+b.append(el('span',icon,'emoji'),el('strong',name));
+r.append(b);
+});
+let last=0;
+r.addEventListener('scroll',()=>{
+let i=Math.round(Math.abs(r.scrollLeft)/157);
+if(i!==last){last=i;tone()}
+},{passive:true});
+return r;
+}
+function norm(s){
+return s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064b-\u065f]/g,'').trim();
+}
+$('search').oninput=()=>{
+let q=$('search').value.trim();
+view=q?{kind:'search',q}:{kind:'home'};
+stack=[];
+render(false);
+};
+function render(scroll=true){
+screen.replaceChildren();
+let k=view.kind;
+$('hero').hidden=k!=='home';
+$('searchbox').hidden=!['home','search'].includes(k);
+$('back').hidden=k==='home';
+if(scroll)window.scrollTo(0,0);
+if(k==='home'){
+screen.append(el('h2','التصنيفات'),
+rail(Object.keys(data),c=>go({kind:'category',c})),
+el('p','اسحب يمينًا ويسارًا لتصفح التصنيفات','muted'));
+}else if(k==='category'||k==='search'){
+let list=k==='category'?products.filter(p=>p.c===view.c):products.filter(p=>norm(p.name).includes(norm(view.q)));
+screen.append(el('h2',k==='category'?split(view.c)[1]:'نتائج البحث'));
+if(list.length){
+screen.append(rail(list.map(p=>p.s),s=>go({kind:'detail',p:list.find(p=>p.s===s)})),
+el('p','اسحب لاختيار المنتج','muted'));
+}else screen.append(el('p','لا توجد نتائج','muted'));
+}else if(k==='detail'){
+detail(view.p);
+}else cart();
+}
+function sizes(p){
+let n=p.name;
+if(['زبادي','قشطة','جبنة','لبنة','زبدة','تونة','صلصة طماطم'].includes(n))return ['صغير','كبير'];
+if(['حليب','لبن','زيت','كلور','منظف أرضيات','سائل صحون','شامبو أطفال','معقم'].includes(n))return ['نصف لتر','1 لتر','2 لتر'];
+if(n==='أرز')return ['1 كيلو','5 كيلو','10 كيلو'];
+if(['سكر','دقيق','شوفان','مكرونة','مسحوق غسيل'].includes(n))return ['500 جم','1 كيلو','2 كيلو','5 كيلو'];
+if(/الخضروات|الفواكه/.test(p.c))return ['حبة','نصف كيلو','1 كيلو','2 كيلو','ربطة'];
+if(p.c.includes('اللحوم'))return ['نصف كيلو','1 كيلو','2 كيلو'];
+if(n.includes('مناديل'))return ['علبة','كرتون'];
+if(n==='حفاضات')return ['مقاس 1','مقاس 2','مقاس 3','مقاس 4','مقاس 5','مقاس 6'];
+return [];
+}
+function detail(p){
+let opts=sizes(p),size=opts[0]||'',qty=1,photo='',busy=false;
+let panel=el('div',null,'panel');
+panel.append(el('div',p.icon,'center big'),el('h2',p.name,'center'));
+if(opts.length){
+panel.append(el('strong','الحجم أو الوزن'));
+let choices=el('div',null,'choices');
+opts.forEach(v=>{
+let b=btn(v,()=>{
+size=v;
+[...choices.children].forEach(x=>x.classList.toggle('active',x===b));
+tone();
+},'choice'+(v===size?' active':''));
+choices.append(b);
+});
+panel.append(choices);
+}
+panel.append(el('strong','الكمية'));
+let c=el('div',null,'counter'),num=el('strong','1');
+c.append(
+btn('−',()=>{qty=Math.max(1,qty-1);num.textContent=qty;tone()}),
+num,
+btn('+',()=>{qty++;num.textContent=qty;tone()})
+);
+panel.append(c);
+let label=el('label','📷 إرفاق صورة (اختياري)','upload');
+let file=el('input');
+file.type='file';
+file.accept='image/*';
+file.hidden=true;
+label.append(file);
+let img=el('img',null,'photo');
+img.hidden=true;
+let remove=btn('حذف الصورة',()=>{
+photo='';
+img.hidden=true;
+remove.hidden=true;
+file.value='';
+});
+remove.hidden=true;
+let add=btn('تأكيد الطلب',()=>{
+if(busy)return;
+let next=basket.map(x=>({...x}));
+let old=next.find(x=>x.name===p.s&&x.size===size&&!x.photo&&!photo);
+if(old)old.qty+=qty;
+else next.push({name:p.s,size,qty,photo});
+if(commit(next)){
+tone();
+back();
+toast('تمت الإضافة بنجاح ✓');
+}
+},'primary');
+file.onchange=async()=>{
+let f=file.files[0];
+if(!f)return;
+busy=true;
+add.disabled=true;
+let url=URL.createObjectURL(f);
+try{
+let im=new Image();
+im.src=url;
+await im.decode();
+let scale=Math.min(1,900/Math.max(im.width,im.height));
+let cv=document.createElement('canvas');
+cv.width=Math.max(1,Math.round(im.width*scale));
+cv.height=Math.max(1,Math.round(im.height*scale));
+cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+photo=cv.toDataURL('image/jpeg',.72);
+img.src=photo;
+img.hidden=false;
+remove.hidden=false;
+}catch{
+toast('تعذر قراءة الصورة');
+}finally{
+URL.revokeObjectURL(url);
+busy=false;
+add.disabled=false;
+}
+};
+panel.append(label,img,remove,el('p',''),add);
+screen.append(panel);
+}
+function cart(){
+screen.append(el('h2','قائمة مقاضيك'));
+if(!basket.length)screen.append(el('p','السلة فارغة','muted'));
+basket.forEach((p,i)=>{
+let box=el('div',null,'panel');
+box.append(el('h2',p.name),el('p',p.size||'','muted'));
+if(p.photo){
+let im=el('img',null,'photo');
+im.src=p.photo;
+box.append(im);
+}
+let c=el('div',null,'counter');
+function change(d){
+let next=basket.map(x=>({...x}));
+next[i].qty=Math.max(1,next[i].qty+d);
+if(commit(next))render(false);
+}
+c.append(
+btn('−',()=>change(-1)),
+el('strong',p.qty),
+btn('+',()=>change(1)),
+btn('حذف',()=>{
+if(commit(basket.filter((_,j)=>i!==j)))render(false);
+},'danger')
+);
+box.append(c);
+screen.append(box);
+});
+let send=btn('📤 إرسال الطلب',()=>prepareShare(send),'primary');
+send.disabled=!basket.length;
+screen.append(send);
+}
+async function prepareShare(button){
+button.disabled=true;
+button.textContent='جاري تجهيز القائمة...';
+try{
+const items=basket.map(p=>({...p}));
+const cv=document.createElement('canvas');
+cv.width=900;
+cv.height=200+items.reduce((a,p)=>a+(p.photo?270:110),0);
+const ctx=cv.getContext('2d');
+ctx.fillStyle='#E3EDE8';
+ctx.fillRect(0,0,cv.width,cv.height);
+ctx.fillStyle='#20594F';
+ctx.fillRect(0,0,900,150);
+ctx.fillStyle='#fff';
+ctx.textAlign='center';
+ctx.direction='rtl';
+ctx.font='bold 44px Arial';
+ctx.fillText('مقاضيك',450,60);
+ctx.font='24px Arial';
+ctx.fillText('MAQADEEK',450,100);
+ctx.fillText('قائمة المشتريات',450,132);
+let y=170;
+for(const p of items){
+let h=p.photo?270:110;
+ctx.fillStyle='#fff';
+ctx.fillRect(20,y,860,h-10);
+ctx.fillStyle='#20594F';
+ctx.textAlign='right';
+ctx.font='bold 30px Arial';
+ctx.fillText(p.name,850,y+40,800);
+ctx.font='24px Arial';
+ctx.fillText('الكمية: '+p.qty+(p.size?' | الحجم: '+p.size:''),850,y+78,800);
+if(p.photo){
+try{
+let im=new Image();
+im.src=p.photo;
+await im.decode();
+let scale=Math.min(160/im.width,160/im.height);
+let w=im.width*scale,h=im.height*scale;
+ctx.drawImage(im,850-w,y+95,w,h);
+}catch{}
+}
+y+=h;
+}
+const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
+if(!blob)throw new Error('Image error');
+const file=new File([blob],'maqadeek-order.png',{type:'image/png'});
+const text='🛍️ قائمة مقاضيك\n\n'+items.map((p,i)=>
+(i+1)+'. '+p.name+(p.size?' - '+p.size:'')+' × '+p.qty
+).join('\n');
+button.textContent='📤 مشاركة القائمة الآن';
+button.disabled=false;
+button.onclick=async()=>{
+try{
+if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+await navigator.share({title:'مقاضيك',text,files:[file]});
+}else{
+let url=URL.createObjectURL(blob);
+let a=document.createElement('a');
+a.href=url;
+a.download='maqadeek-order.png';
+document.body.append(a);
+a.click();
+a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),60000);
+toast('احفظ الصورة وشاركها');
+}
+}catch(e){
+if(e.name!=='AbortError')toast('تعذرت المشاركة');
+}
+};
+}catch{
+toast('تعذر تجهيز القائمة');
+button.disabled=false;
+button.textContent='📤 إرسال الطلب';
+}
+}
+count();
+home();
+</script>
+</body>
+</html>
