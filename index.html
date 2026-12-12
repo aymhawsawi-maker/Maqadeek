@@ -427,5 +427,43 @@ button.textContent='📤 إرسال الطلب';
 count();
 home();
 </script>
+
+<script>
+(function(){
+if(typeof prepareShare !== 'function') return;
+prepareShare = async function(button){
+button.disabled=true;
+try{
+const items=basket.map(p=>({...p}));
+const cv=document.createElement('canvas');
+cv.width=900;
+cv.height=140+items.reduce((a,p)=>a+(p.photo?390:100),0)+20;
+const ctx=cv.getContext('2d');
+ctx.fillStyle='#e3ede8';ctx.fillRect(0,0,cv.width,cv.height);
+ctx.fillStyle='#20594f';ctx.fillRect(0,0,900,120);
+ctx.fillStyle='#fff';ctx.textAlign='center';ctx.direction='rtl';
+ctx.font='bold 42px Arial';ctx.fillText('مقاضيك',450,52);
+ctx.font='26px Arial';ctx.fillText('قائمة المشتريات',450,92);
+let y=140;
+for(let i=0;i<items.length;i++){
+const p=items[i],h=p.photo?390:100;
+ctx.fillStyle='#fff';ctx.fillRect(20,y,860,h-10);
+ctx.fillStyle='#20594f';ctx.textAlign='right';ctx.font='bold 32px Arial';
+ctx.fillText((i+1)+'. '+p.name,850,y+38,800);
+ctx.font='26px Arial';ctx.fillText('الكمية: '+p.qty+(p.size?' | الحجم: '+p.size:''),850,y+76,800);
+if(p.photo){try{const im=new Image();im.src=p.photo;await im.decode();const s=Math.min(820/im.width,280/im.height);const w=im.width*s,h=im.height*s;ctx.drawImage(im,(900-w)/2,y+92,w,h);}catch{}}
+y+=h;
+}
+const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+if(!blob)throw Error('image');
+const file=new File([blob],'maqadeek-order.png',{type:'image/png'});
+const text='قائمة مقاضيك\n'+items.map((p,i)=>(i+1)+'. '+p.name+(p.size?' - '+p.size:'')+' × '+p.qty).join('\n');
+button.disabled=false;button.textContent='مشاركة القائمة الآن';
+button.onclick=async()=>{try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:'مقاضيك',text,files:[file]});}else{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}}catch(e){if(e.name!=='AbortError')alert('تعذرت المشاركة');}};
+}catch(e){button.disabled=false;button.textContent='إرسال الطلب';alert('تعذر تجهيز القائمة');}
+};
+})();
+</script>
+
 </body>
 </html>
